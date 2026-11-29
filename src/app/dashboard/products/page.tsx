@@ -21,9 +21,8 @@ interface IVariant {
   /** Stock when the form was opened; a different `stock` is sent as an explicit adjustment (refused if it moved since). */
   originalStock?: number;
   image?: string;
+  /** Optional ERP item code: may be left empty, changed or cleared (the server keeps it unique). */
   sku?: string;
-  /** Saved SKUs are ERP item codes: shown read-only, never changed from here. */
-  skuLocked?: boolean;
   description?: string;
   name?: string;
 }
@@ -186,7 +185,6 @@ export default function ProductsPage() {
       originalStock: v.stock || 0,
       image: v.image || '',
       sku: (v.sku || '').trim(),
-      skuLocked: !!(v.sku || '').trim(), // a spaces-only legacy value is no SKU: the admin may still enter one
       description: v.description || '',
       name: v.name || ''
     })));
@@ -406,7 +404,7 @@ export default function ProductsPage() {
       }
     } catch (err) {
       console.error(err);
-      // Server refusals (stock changed, SKU locked or in use, variant in an order) carry a message for the admin
+      // Server refusals (stock changed, SKU in use, variant in an order) carry a message for the admin
       toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Error connecting to backend');
     } finally {
       setSaving(false);
@@ -435,7 +433,7 @@ export default function ProductsPage() {
       }
     } catch (err) {
       console.error(err);
-      // Server refusals (stock changed, SKU locked or in use, variant in an order) carry a message for the admin
+      // Server refusals (stock changed, SKU in use, variant in an order) carry a message for the admin
       toast.error((err as { response?: { data?: { message?: string } } }).response?.data?.message || 'Error deleting product');
     } finally {
       setDeleting(false);
@@ -750,10 +748,10 @@ export default function ProductsPage() {
                             <input type="number" min="0" step="1" placeholder="Stock quantity" value={v.stock === undefined || v.stock === 0 ? '' : v.stock} onChange={(e) => handleVariantChange(i, 'stock', Number(e.target.value))} className="w-full h-[40px] px-3 rounded-[8px] border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-[13px] transition-all bg-white" />
                           </div>
 
-                          {/* 8. SKU / ERP item code */}
+                          {/* 8. SKU / ERP item code (optional; empty = none) */}
                           <div>
-                            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">SKU / Item Code</label>
-                            <input type="text" maxLength={64} placeholder="ERP item code" value={v.sku || ''} readOnly={v.skuLocked} title={v.skuLocked ? 'Saved SKUs are ERP item codes and cannot be changed here' : undefined} onChange={(e) => handleVariantChange(i, 'sku', e.target.value)} className={`w-full h-[40px] px-3 rounded-[8px] border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-[13px] transition-all ${v.skuLocked ? 'bg-slate-100 text-slate-500' : 'bg-white'}`} />
+                            <label className="block text-[11px] font-bold text-slate-500 uppercase tracking-wider mb-1">SKU / Item Code (optional)</label>
+                            <input type="text" maxLength={64} placeholder="Leave empty if none" value={v.sku || ''} onChange={(e) => handleVariantChange(i, 'sku', e.target.value)} className="w-full h-[40px] px-3 rounded-[8px] border border-slate-200 focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-[13px] transition-all bg-white" />
                           </div>
 
                           {/* 9. Variant Description */}
